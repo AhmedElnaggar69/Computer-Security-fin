@@ -8,7 +8,6 @@ Packaged as SecureVoice.exe / SecureVoice.app / SecureVoice (see packaging/).
 """
     
 from __future__ import annotations
-
 import json
 import queue
 import shutil
