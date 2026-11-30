@@ -2,12 +2,12 @@ name: build
 on:
   push:
     branches: [main]
-  workflow_dispatch:        # adds a manual "Run workflow" button
+  workflow_dispatch:
 
 jobs:
   build:
     strategy:
-      fail-fast: false      # one OS failing doesn't cancel the others
+      fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -16,31 +16,32 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
 
       - name: Linux system packages
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y python3-tk libportaudio2
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2 python3-tk
 
       - name: Install dependencies
-        run: pip install pyinstaller -r requirements.txt
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Make icons
+        run: python packaging/make_icon.py
 
       - name: Build
-        run: pyinstaller --noconfirm --windowed --name SecureVoice --collect-all customtkinter launcher.py
+        run: pyinstaller packaging/SecureVoice.spec --noconfirm --clean
 
-      - name: Package (keeps Mac/Linux file permissions)
+      - name: Package
         shell: bash
         run: |
           cd dist
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            7z a ../SecureVoice-Windows.zip SecureVoice
-          else
-            tar -czf ../SecureVoice-$RUNNER_OS.tar.gz *
-          fi
+          case "$RUNNER_OS" in
+            Windows) 7z a ../SecureVoice-Windows.zip SecureVoice.exe ;;
+            macOS)   tar -czf ../SecureVoice-macOS.tar.gz SecureVoice.app ;;
+            Linux)   tar -czf ../SecureVoice-Linux.tar.gz SecureVoice ;;
+          esac
 
       - uses: actions/upload-artifact@v4
         with:
           name: SecureVoice-${{ runner.os }}
-          path: |
-            SecureVoice-*.zip
-            SecureVoice-*.tar.gz
+          path: SecureVoice-*
